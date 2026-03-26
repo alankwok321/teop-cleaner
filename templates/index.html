@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TEOP Cleaner — Remove Teacher Edition Answers</title>
+  <title>答案移除工具 — 教師版 PDF 答案清除器</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     /* ── Design tokens ─────────────────────────────────────────────────── */
     :root {
@@ -28,7 +28,7 @@
     /* ── Reset & base ──────────────────────────────────────────────────── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: 'Noto Sans TC', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
@@ -281,8 +281,8 @@
         <path d="M6.5 17.5l3-3"/>
       </svg>
     </div>
-    <h1>TEOP Cleaner</h1>
-    <p>Remove teacher edition answer overlays from PDF workbooks — cleanly, without covering question text.</p>
+    <h1>答案移除工具</h1>
+    <p>自動清除教師版 PDF 練習冊中的紅色答案，完整保留所有題目內容。</p>
   </header>
 
   <!-- Upload section -->
@@ -294,15 +294,15 @@
         <line x1="12" y1="12" x2="12" y2="21"/>
         <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
       </svg>
-      <span class="drop-title">Drag &amp; drop your PDF here</span>
-      <span class="or">or</span>
+      <span class="drop-title">將 PDF 拖放至此處</span>
+      <span class="or">或</span>
       <button class="btn btn-primary" id="browse-btn">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
         </svg>
-        Choose file
+        選擇檔案
       </button>
-      <span class="drop-sub">PDF files only · max 100 MB</span>
+      <span class="drop-sub">僅限 PDF 檔案 · 最大 100 MB</span>
     </div>
     <input type="file" id="file-input" accept=".pdf">
   </div>
@@ -319,7 +319,7 @@
       <span class="file-name" id="progress-filename">file.pdf</span>
     </div>
     <div class="progress-label">
-      <span id="progress-text">Processing…</span>
+      <span id="progress-text">處理中…</span>
       <span class="pct" id="progress-pct">0%</span>
     </div>
     <div class="progress-track">
@@ -327,7 +327,7 @@
     </div>
     <div class="spinner-row">
       <div class="spinner"></div>
-      <span id="spinner-label">Scanning pages for TEOP ink…</span>
+      <span id="spinner-label">正在掃描頁面中的答案墨水…</span>
     </div>
   </div>
 
@@ -341,15 +341,15 @@
           <circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/>
         </svg>
       </div>
-      <div class="result-title">PDF Cleaned Successfully</div>
+      <div class="result-title">PDF 清除成功</div>
       <div class="stats-grid">
         <div class="stat-box">
           <div class="stat-value" id="stat-pages">—</div>
-          <div class="stat-label">Pages Modified</div>
+          <div class="stat-label">已處理頁數</div>
         </div>
         <div class="stat-box">
           <div class="stat-value" id="stat-elements">—</div>
-          <div class="stat-label">Answer Elements Removed</div>
+          <div class="stat-label">已移除答案數量</div>
         </div>
       </div>
       <div class="action-row">
@@ -359,9 +359,9 @@
             <polyline points="7 10 12 15 17 10"/>
             <line x1="12" y1="15" x2="12" y2="3"/>
           </svg>
-          Download Student PDF
+          下載學生版 PDF
         </button>
-        <button class="btn btn-outline" id="new-btn">Process Another File</button>
+        <button class="btn btn-outline" id="new-btn">處理另一個檔案</button>
       </div>
     </div>
 
@@ -374,10 +374,10 @@
           <line x1="12" y1="16" x2="12.01" y2="16"/>
         </svg>
       </div>
-      <div class="result-title">Processing Failed</div>
-      <div class="error-msg" id="error-msg">An unexpected error occurred.</div>
+      <div class="result-title">處理失敗</div>
+      <div class="error-msg" id="error-msg">發生未預期的錯誤。</div>
       <div class="action-row">
-        <button class="btn btn-primary" id="retry-btn">Try Again</button>
+        <button class="btn btn-primary" id="retry-btn">重試</button>
       </div>
     </div>
 
@@ -389,7 +389,7 @@
       <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
       <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
     </svg>
-    Files are processed in memory and never stored on disk.
+    檔案僅在記憶體中處理，不會儲存至磁碟。
   </footer>
 
 </div><!-- /container -->
@@ -438,19 +438,19 @@
     currentFilename = filename;
     progressFilename.textContent = filename;
     updateProgress(0);
-    spinnerLabel.textContent = 'Scanning pages for TEOP ink…';
+    spinnerLabel.textContent = '正在掃描頁面中的答案墨水…';
     showSection(progressSection);
   }
 
   function updateProgress(pct) {
     progressFill.style.width = pct + '%';
     progressPct.textContent = pct + '%';
-    if (pct < 30)       progressText.textContent = 'Reading PDF…';
-    else if (pct < 90)  progressText.textContent = 'Removing answer ink…';
-    else if (pct < 100) progressText.textContent = 'Saving cleaned PDF…';
-    else                progressText.textContent = 'Done!';
+    if (pct < 30)       progressText.textContent = '讀取 PDF…';
+    else if (pct < 90)  progressText.textContent = '正在移除答案墨水…';
+    else if (pct < 100) progressText.textContent = '正在儲存清理後的 PDF…';
+    else                progressText.textContent = '完成！';
 
-    if (pct >= 90) spinnerLabel.textContent = 'Almost there…';
+    if (pct >= 90) spinnerLabel.textContent = '即將完成…';
   }
 
   function showResult(data) {
@@ -464,7 +464,7 @@
   function showError(msg) {
     resultSuccess.classList.add('hidden');
     resultError.classList.remove('hidden');
-    errorMsg.textContent = msg || 'An unexpected error occurred.';
+    errorMsg.textContent = msg || '發生未預期的錯誤。';
     showSection(resultSection);
   }
 
@@ -489,11 +489,11 @@
   /* ── File validation ───────────────────────────────────────────────────── */
   function handleFile(file) {
     if (!file.name.toLowerCase().endsWith('.pdf')) {
-      alert('Please select a PDF file.');
+      alert('請選擇 PDF 檔案。');
       return;
     }
     if (file.size > 100 * 1024 * 1024) {
-      alert('File is too large (max 100 MB).');
+      alert('檔案過大（最大 100 MB）。');
       return;
     }
     uploadFile(file);
@@ -510,13 +510,13 @@
     try {
       res = await fetch('/upload', { method: 'POST', body: fd });
     } catch (err) {
-      showError('Network error — is the server running?');
+      showError('網路錯誤 — 伺服器是否正在執行？');
       return;
     }
 
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
-      showError(body.error || `Upload failed (${res.status})`);
+      showError(body.error || `上傳失敗（${res.status}）`);
       return;
     }
 
@@ -531,7 +531,7 @@
     try {
       res = await fetch(`/status/${jobId}`);
     } catch {
-      showError('Lost connection to server.');
+      showError('與伺服器的連線中斷。');
       return;
     }
 
