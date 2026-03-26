@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TEOP Cleaner — Remove Teacher Edition Answers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ── Design tokens ─────────────────────────────────────────────────── */
+    :root {
+      --accent:        #4F6EF7;
+      --accent-hover:  #3A57D9;
+      --accent-light:  #EEF1FE;
+      --success:       #22C55E;
+      --success-light: #F0FDF4;
+      --error:         #EF4444;
+      --error-light:   #FEF2F2;
+      --bg:            #F3F4F8;
+      --card:          #FFFFFF;
+      --border:        #E2E6EA;
+      --text:          #1A1D23;
+      --muted:         #6B7280;
+      --radius:        14px;
+      --shadow:        0 4px 24px rgba(0,0,0,0.07);
+    }
+
+    /* ── Reset & base ──────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    /* ── Container ─────────────────────────────────────────────────────── */
+    .container {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* ── Header ────────────────────────────────────────────────────────── */
+    header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-wrap {
+      width: 64px; height: 64px;
+      background: var(--accent);
+      border-radius: 18px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 8px 20px rgba(79,110,247,0.35);
+    }
+    .logo-wrap svg { width: 34px; height: 34px; }
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.5;
+      max-width: 380px;
+    }
+
+    /* ── Card ──────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      padding: 32px 28px;
+    }
+
+    /* ── Drop zone ─────────────────────────────────────────────────────── */
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      text-align: center;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: var(--accent-light);
+      transform: scale(1.01);
+    }
+    .drop-zone svg { width: 48px; height: 48px; color: var(--muted); transition: color 0.2s; }
+    .drop-zone:hover svg, .drop-zone.drag-over svg { color: var(--accent); }
+    .drop-zone .drop-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .drop-zone .drop-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .drop-zone .or {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 2px 0;
+    }
+    #file-input { display: none; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background 0.18s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border: 1.5px solid var(--accent);
+    }
+    .btn-outline:hover { background: var(--accent-light); }
+
+    /* ── Progress section ──────────────────────────────────────────────── */
+    .file-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg);
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .file-row svg { width: 28px; height: 28px; flex-shrink: 0; color: var(--accent); }
+    .file-name {
+      font-size: 0.875rem;
+      font-weight: 500;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .progress-label {
+      display: flex; justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .progress-label .pct { font-weight: 600; color: var(--accent); }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #7B9BFF);
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+    .spinner-row {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2.5px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result section ────────────────────────────────────────────────── */
+    .result-icon {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+    }
+    .result-icon.success { background: var(--success-light); }
+    .result-icon.error   { background: var(--error-light); }
+    .result-icon svg { width: 30px; height: 30px; }
+    .result-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 14px 16px;
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .action-row {
+      display: flex; gap: 10px; justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Error message */
+    .error-msg {
+      background: var(--error-light);
+      color: var(--error);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    /* ── Footer ────────────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex; align-items: center; gap: 6px;
+      justify-content: center;
+    }
+    footer svg { width: 14px; height: 14px; }
+
+    /* ── Utility ───────────────────────────────────────────────────────── */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-wrap">
+      <!-- eraser icon -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 20H7L3 16l10-10 7 7-2.5 2.5"/>
+        <path d="M6.5 17.5l3-3"/>
+      </svg>
+    </div>
+    <h1>TEOP Cleaner</h1>
+    <p>Remove teacher edition answer overlays from PDF workbooks — cleanly, without covering question text.</p>
+  </header>
+
+  <!-- Upload section -->
+  <div id="upload-section" class="card">
+    <div class="drop-zone" id="drop-zone">
+      <!-- upload cloud icon -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="16 16 12 12 8 16"/>
+        <line x1="12" y1="12" x2="12" y2="21"/>
+        <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+      </svg>
+      <span class="drop-title">Drag &amp; drop your PDF here</span>
+      <span class="or">or</span>
+      <button class="btn btn-primary" id="browse-btn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </svg>
+        Choose file
+      </button>
+      <span class="drop-sub">PDF files only · max 100 MB</span>
+    </div>
+    <input type="file" id="file-input" accept=".pdf">
+  </div>
+
+  <!-- Progress section -->
+  <div id="progress-section" class="card hidden">
+    <div class="file-row">
+      <!-- PDF icon -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        <line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+        <polyline points="10 9 9 9 8 9"/>
+      </svg>
+      <span class="file-name" id="progress-filename">file.pdf</span>
+    </div>
+    <div class="progress-label">
+      <span id="progress-text">Processing…</span>
+      <span class="pct" id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="spinner-row">
+      <div class="spinner"></div>
+      <span id="spinner-label">Scanning pages for TEOP ink…</span>
+    </div>
+  </div>
+
+  <!-- Result section -->
+  <div id="result-section" class="card hidden">
+
+    <!-- Success state -->
+    <div id="result-success">
+      <div class="result-icon success">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/><polyline points="9 12 11 14 15 10"/>
+        </svg>
+      </div>
+      <div class="result-title">PDF Cleaned Successfully</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-value" id="stat-pages">—</div>
+          <div class="stat-label">Pages Modified</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-value" id="stat-elements">—</div>
+          <div class="stat-label">Answer Elements Removed</div>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="btn btn-primary" id="download-btn">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Download Student PDF
+        </button>
+        <button class="btn btn-outline" id="new-btn">Process Another File</button>
+      </div>
+    </div>
+
+    <!-- Error state -->
+    <div id="result-error" class="hidden">
+      <div class="result-icon error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+      </div>
+      <div class="result-title">Processing Failed</div>
+      <div class="error-msg" id="error-msg">An unexpected error occurred.</div>
+      <div class="action-row">
+        <button class="btn btn-primary" id="retry-btn">Try Again</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+    Files are processed in memory and never stored on disk.
+  </footer>
+
+</div><!-- /container -->
+
+<script>
+  /* ── Element refs ──────────────────────────────────────────────────────── */
+  const uploadSection   = document.getElementById('upload-section');
+  const progressSection = document.getElementById('progress-section');
+  const resultSection   = document.getElementById('result-section');
+  const resultSuccess   = document.getElementById('result-success');
+  const resultError     = document.getElementById('result-error');
+
+  const dropZone        = document.getElementById('drop-zone');
+  const browseBtn       = document.getElementById('browse-btn');
+  const fileInput       = document.getElementById('file-input');
+
+  const progressFilename = document.getElementById('progress-filename');
+  const progressText     = document.getElementById('progress-text');
+  const progressPct      = document.getElementById('progress-pct');
+  const progressFill     = document.getElementById('progress-fill');
+  const spinnerLabel     = document.getElementById('spinner-label');
+
+  const statPages    = document.getElementById('stat-pages');
+  const statElements = document.getElementById('stat-elements');
+  const downloadBtn  = document.getElementById('download-btn');
+  const newBtn       = document.getElementById('new-btn');
+  const retryBtn     = document.getElementById('retry-btn');
+  const errorMsg     = document.getElementById('error-msg');
+
+  let currentJobId = null;
+  let currentFilename = '';
+
+  /* ── State helpers ─────────────────────────────────────────────────────── */
+  function showSection(section) {
+    [uploadSection, progressSection, resultSection].forEach(s => s.classList.add('hidden'));
+    section.classList.remove('hidden');
+  }
+
+  function showUpload() {
+    fileInput.value = '';
+    currentJobId = null;
+    showSection(uploadSection);
+  }
+
+  function showProgress(filename) {
+    currentFilename = filename;
+    progressFilename.textContent = filename;
+    updateProgress(0);
+    spinnerLabel.textContent = 'Scanning pages for TEOP ink…';
+    showSection(progressSection);
+  }
+
+  function updateProgress(pct) {
+    progressFill.style.width = pct + '%';
+    progressPct.textContent = pct + '%';
+    if (pct < 30)       progressText.textContent = 'Reading PDF…';
+    else if (pct < 90)  progressText.textContent = 'Removing answer ink…';
+    else if (pct < 100) progressText.textContent = 'Saving cleaned PDF…';
+    else                progressText.textContent = 'Done!';
+
+    if (pct >= 90) spinnerLabel.textContent = 'Almost there…';
+  }
+
+  function showResult(data) {
+    resultSuccess.classList.remove('hidden');
+    resultError.classList.add('hidden');
+    statPages.textContent    = data.pages_modified ?? '—';
+    statElements.textContent = data.elements_removed ?? '—';
+    showSection(resultSection);
+  }
+
+  function showError(msg) {
+    resultSuccess.classList.add('hidden');
+    resultError.classList.remove('hidden');
+    errorMsg.textContent = msg || 'An unexpected error occurred.';
+    showSection(resultSection);
+  }
+
+  /* ── Drag & drop ───────────────────────────────────────────────────────── */
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
+  browseBtn.addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+  });
+
+  /* ── File validation ───────────────────────────────────────────────────── */
+  function handleFile(file) {
+    if (!file.name.toLowerCase().endsWith('.pdf')) {
+      alert('Please select a PDF file.');
+      return;
+    }
+    if (file.size > 100 * 1024 * 1024) {
+      alert('File is too large (max 100 MB).');
+      return;
+    }
+    uploadFile(file);
+  }
+
+  /* ── Upload ────────────────────────────────────────────────────────────── */
+  async function uploadFile(file) {
+    showProgress(file.name);
+
+    const fd = new FormData();
+    fd.append('file', file);
+
+    let res;
+    try {
+      res = await fetch('/upload', { method: 'POST', body: fd });
+    } catch (err) {
+      showError('Network error — is the server running?');
+      return;
+    }
+
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      showError(body.error || `Upload failed (${res.status})`);
+      return;
+    }
+
+    const { job_id } = await res.json();
+    currentJobId = job_id;
+    pollStatus(job_id);
+  }
+
+  /* ── Poll for status ───────────────────────────────────────────────────── */
+  async function pollStatus(jobId) {
+    let res;
+    try {
+      res = await fetch(`/status/${jobId}`);
+    } catch {
+      showError('Lost connection to server.');
+      return;
+    }
+
+    const data = await res.json();
+    updateProgress(data.progress || 0);
+
+    if (data.status === 'done') {
+      triggerDownload(jobId);
+      showResult(data);
+    } else if (data.status === 'error') {
+      showError(data.error);
+    } else {
+      setTimeout(() => pollStatus(jobId), 600);
+    }
+  }
+
+  /* ── Auto-download ─────────────────────────────────────────────────────── */
+  function triggerDownload(jobId) {
+    const a = document.createElement('a');
+    a.href = `/download/${jobId}`;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }
+
+  /* ── Button actions ────────────────────────────────────────────────────── */
+  downloadBtn.addEventListener('click', () => {
+    if (currentJobId) triggerDownload(currentJobId);
+  });
+
+  newBtn.addEventListener('click', showUpload);
+  retryBtn.addEventListener('click', showUpload);
+</script>
+</body>
+</html>
